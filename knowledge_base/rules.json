@@ -1,0 +1,382 @@
+[
+  {
+    "id": "PY-SEC-01",
+    "languages": ["python"],
+    "severity": "critical",
+    "category": "security",
+    "cwe": "CWE-89",
+    "title": "SQL Injection (Parametresiz Sorgu)",
+    "description": "SQL sorgusu f-string, string birleştirme (+), % veya .format() ile oluşturulduğunda kullanıcı girdisi sorgu yapısını bozabilir.",
+    "remediation": "Sürücüye uygun parametrik sorgu (sqlite3 için ?, psycopg2 için %s) kullanın.",
+    "patterns": [
+      "execute\\s*\\(\\s*f[\"']",
+      "execute\\s*\\([^)]*\\+",
+      "execute\\s*\\([^)]*%\\s*",
+      "execute\\s*\\([^)]*\\.format\\s*\\(",
+      "(SELECT|INSERT|UPDATE|DELETE).*\\{[^}]+\\}",
+      "(SELECT|INSERT|UPDATE|DELETE).*[\"']\\s*\\+"
+    ],
+    "keywords": []
+  },
+  {
+    "id": "PY-SEC-02",
+    "languages": ["python"],
+    "severity": "critical",
+    "category": "security",
+    "cwe": "CWE-78",
+    "title": "OS Command Injection",
+    "description": "os.system, os.popen veya shell=True kullanılan subprocess çağrıları kullanıcı girdisi üzerinden keyfi komut çalıştırılmasına yol açar.",
+    "remediation": "Argüman listesiyle subprocess.run([...], shell=False) kullanın ve girdiyi doğrulayın.",
+    "patterns": [
+      "os\\.system\\s*\\(",
+      "os\\.popen\\s*\\(",
+      "subprocess\\.(run|Popen|call|check_output)\\s*\\([^)]*shell\\s*=\\s*True"
+    ],
+    "keywords": ["os.system", "os.popen", "shell=True"]
+  },
+  {
+    "id": "PY-SEC-03",
+    "languages": ["python"],
+    "severity": "critical",
+    "category": "security",
+    "cwe": "CWE-502",
+    "title": "Güvensiz Kod Çalıştırma veya Deserialization",
+    "description": "eval, exec, pickle.load(s), marshal.load(s) veya SafeLoader olmadan yaml.load() güvenilmeyen veride uzaktan kod çalıştırma riski taşır.",
+    "remediation": "JSON veya ast.literal_eval gibi güvenli ayrıştırıcılar ve YAML için yaml.safe_load() kullanın.",
+    "patterns": [
+      "\\beval\\s*\\(",
+      "\\bexec\\s*\\(",
+      "pickle\\.loads?\\s*\\(",
+      "yaml\\.load\\s*\\((?![^)]*SafeLoader)",
+      "marshal\\.loads?\\s*\\("
+    ],
+    "keywords": ["pickle.load", "pickle.loads", "yaml.load", "marshal.load"]
+  },
+  {
+    "id": "PY-SEC-04",
+    "languages": ["python"],
+    "severity": "high",
+    "category": "security",
+    "cwe": "CWE-798",
+    "title": "Kaynak Kodda Sabit Gizli Bilgi (Hardcoded Secret)",
+    "description": "Parola, API anahtarı veya token değerlerinin doğrudan kod içine yazılması sızıntı riski doğurur.",
+    "remediation": "Gizli bilgileri ortam değişkenlerinden (os.getenv) veya bir secret yöneticisinden okuyun.",
+    "patterns": [
+      "(password|passwd|secret|api_key|token|private_key)\\s*=\\s*[\"'][^\"']{4,}[\"']"
+    ],
+    "keywords": []
+  },
+  {
+    "id": "PY-SEC-05",
+    "languages": ["python"],
+    "severity": "medium",
+    "category": "security",
+    "cwe": "CWE-328",
+    "title": "Zayıf Kriptografik Özet Algoritması (MD5/SHA-1)",
+    "description": "MD5 ve SHA-1 çakışma (collision) saldırılarına karşı kırılmıştır; parola veya güvenlik amaçlı kullanılmamalıdır.",
+    "remediation": "Parola için bcrypt/argon2/scrypt, veri bütünlüğü için SHA-256 veya üzerini kullanın.",
+    "patterns": [
+      "hashlib\\.(md5|sha1)\\s*\\("
+    ],
+    "keywords": ["hashlib.md5", "hashlib.sha1"]
+  },
+  {
+    "id": "PY-SEC-06",
+    "languages": ["python"],
+    "severity": "high",
+    "category": "security",
+    "cwe": "CWE-22",
+    "title": "Path Traversal / Güvensiz Dosya Yolu Birleştirme",
+    "description": "Doğrulanmamış kullanıcı girdisinin dosya yoluna eklenmesi izin verilen dizin dışındaki dosyaların okunmasına/yazılmasına neden olabilir.",
+    "remediation": "Path.resolve() ile kanonik yolu alıp izin verilen kök dizinin altında olduğunu doğrulayın.",
+    "patterns": [
+      "open\\s*\\(\\s*f[\"']",
+      "open\\s*\\([^)]*\\+",
+      "os\\.path\\.join\\s*\\([^)]*request\\.",
+      "send_file\\s*\\("
+    ],
+    "keywords": []
+  },
+  {
+    "id": "PY-SEC-07",
+    "languages": ["python"],
+    "severity": "high",
+    "category": "security",
+    "cwe": "CWE-295",
+    "title": "Devre Dışı TLS Doğrulaması veya Açık Debug Modu",
+    "description": "verify=False MITM saldırılarına, debug=True ise canlı ortamda stack trace ve uzaktan kod çalıştırma riskine kapı açar.",
+    "remediation": "TLS sertifika doğrulamasını açık tutun ve canlı ortamda debug=False kullanın.",
+    "patterns": [
+      "verify\\s*=\\s*False",
+      "debug\\s*=\\s*True"
+    ],
+    "keywords": ["verify=False", "debug=True"]
+  },
+  {
+    "id": "PY-BUG-01",
+    "languages": ["python"],
+    "severity": "medium",
+    "category": "bug",
+    "cwe": "CWE-404",
+    "title": "Kapatılmayan Dosya veya Veritabanı Bağlantısı",
+    "description": "Açık bırakılan dosya/veritabanı kaynakları sızıntıya ve kilitlenmeye yol açar. ÖNEMLİ: Python sqlite3 modülünde `with sqlite3.connect(...)` bağlantıyı KAPATMAZ, yalnızca transaction commit/rollback yapar.",
+    "remediation": "Dosyalar için `with open(...)`, sqlite3 bağlantısı için `contextlib.closing(sqlite3.connect(...))` veya `try/finally: conn.close()` kullanın.",
+    "patterns": [
+      "sqlite3\\.connect\\s*\\("
+    ],
+    "keywords": [],
+    "absent_when_pattern": "\\bopen\\s*\\(",
+    "absent_pattern": "\\bwith\\s+open\\s*\\(|\\.close\\s*\\(",
+    "absent_label": "missing_close_or_with_open"
+  },
+  {
+    "id": "PY-BUG-02",
+    "languages": ["python"],
+    "severity": "low",
+    "category": "bug",
+    "cwe": "CWE-398",
+    "title": "Değiştirilebilir Varsayılan Argüman (Mutable Default Argument)",
+    "description": "Fonksiyon tanımındaki [] veya {} varsayılan değeri çağrılar arasında paylaşılır ve beklenmeyen durum sızıntısına yol açar.",
+    "remediation": "Varsayılan değer olarak None kullanıp fonksiyon gövdesinde yeni liste/sözlük oluşturun.",
+    "patterns": [
+      "def\\s+\\w+\\s*\\([^)]*=\\s*(\\[\\]|\\{\\})"
+    ],
+    "keywords": []
+  },
+  {
+    "id": "C-MEM-01",
+    "languages": ["c", "cpp"],
+    "severity": "critical",
+    "category": "memory",
+    "cwe": "CWE-120",
+    "title": "Sınır Kontrolsüz Dize/Bellek Kopyalama",
+    "description": "strcpy, strcat, gets ve sprintf hedef arabellek boyutunu denetlemediğinden stack/heap buffer overflow oluşur.",
+    "remediation": "snprintf(buf, sizeof(buf), ...), fgets() veya C++'ta std::string kullanın.",
+    "patterns": [
+      "\\b(strcpy|strcat|gets|sprintf)\\s*\\("
+    ],
+    "keywords": ["strcpy", "strcat", "gets(", "sprintf("]
+  },
+  {
+    "id": "C-MEM-02",
+    "languages": ["c", "cpp"],
+    "severity": "high",
+    "category": "memory",
+    "cwe": "CWE-401",
+    "title": "Potansiyel Bellek Sızıntısı (Eksik free)",
+    "description": "malloc/calloc/realloc ile ayrılan bellek serbest bırakılmadığında süreç belleği sürekli büyür.",
+    "remediation": "Tüm dönüş ve hata yollarında ayrılan belleği free() ile serbest bırakın.",
+    "patterns": [],
+    "keywords": [],
+    "absent_when_pattern": "\\b(malloc|calloc|realloc)\\s*\\(",
+    "absent_pattern": "\\bfree\\s*\\(",
+    "absent_label": "missing_free"
+  },
+  {
+    "id": "C-MEM-03",
+    "languages": ["c", "cpp"],
+    "severity": "critical",
+    "category": "memory",
+    "cwe": "CWE-416",
+    "title": "Use-After-Free veya Double Free",
+    "description": "Serbest bırakılmış (free edilmiş) bir işaretçiyi tekrar kullanmak veya ikinci kez free etmek tanımsız davranışa ve güvenlik açığına neden olur.",
+    "remediation": "free(ptr) çağrısından hemen sonra ptr = NULL atayın ve sahiplik akışını netleştirin.",
+    "patterns": [
+      "\\bfree\\s*\\(\\s*([a-zA-Z_]\\w*)\\s*\\);[\\s\\S]{0,250}\\b(\\1\\s*->|\\*\\s*\\1\\b|free\\s*\\(\\s*\\1\\s*\\))"
+    ],
+    "keywords": []
+  },
+  {
+    "id": "C-MEM-04",
+    "languages": ["c", "cpp"],
+    "severity": "high",
+    "category": "security",
+    "cwe": "CWE-134",
+    "title": "Format String Açığı",
+    "description": "Değişken metin doğrudan printf/fprintf/sprintf format argümanı olarak geçildiğinde bellek okuma/yazma açığı oluşabilir.",
+    "remediation": "Her zaman sabit format dizgisi kullanın: printf(\"%s\", msg).",
+    "patterns": [
+      "\\b(printf|sprintf)\\s*\\(\\s*[a-zA-Z_][a-zA-Z0-9_]*\\s*\\)",
+      "\\bfprintf\\s*\\([^,\"]+,\\s*[a-zA-Z_][a-zA-Z0-9_]*\\s*\\)"
+    ],
+    "keywords": []
+  },
+  {
+    "id": "C-MEM-05",
+    "languages": ["c", "cpp"],
+    "severity": "high",
+    "category": "memory",
+    "cwe": "CWE-476",
+    "title": "Kontrol Edilmemiş NULL Dönüş Değeri",
+    "description": "malloc, calloc veya fopen başarısız olduğunda NULL döner; kontrol edilmeden kullanılması segfault (çökme) üretir.",
+    "remediation": "Dönüş değerini kullanmadan önce `if (ptr == NULL)` kontrolü yapın.",
+    "patterns": [],
+    "keywords": [],
+    "absent_when_pattern": "\\b(malloc|calloc|fopen)\\s*\\(",
+    "absent_pattern": "==\\s*NULL|!=\\s*NULL|!\\s*[a-zA-Z_][a-zA-Z0-9_]*\\s*\\)|nullptr",
+    "absent_label": "missing_null_check"
+  },
+  {
+    "id": "C-MEM-06",
+    "languages": ["c", "cpp"],
+    "severity": "high",
+    "category": "memory",
+    "cwe": "CWE-562",
+    "title": "Yerel Stack Değişkeninin Adresini Döndürme",
+    "description": "Fonksiyon bittiğinde yerel değişkenin stack çerçevesi geçersiz olur; döndürülen işaretçi dangling pointer'a dönüşür.",
+    "remediation": "Çağırıcının sağladığı buffer'a yazın, dinamik bellek döndürün veya C++'ta değer döndüren std::string kullanın.",
+    "patterns": [
+      "return\\s+&[a-zA-Z_][a-zA-Z0-9_]*\\s*;",
+      "return\\s+(buf|buffer|str|arr|local|tmp|temp)\\s*;"
+    ],
+    "keywords": []
+  },
+  {
+    "id": "C-SEC-01",
+    "languages": ["c", "cpp"],
+    "severity": "critical",
+    "category": "security",
+    "cwe": "CWE-78",
+    "title": "C/C++ OS Command Injection",
+    "description": "system() veya popen() çağrıları shell yorumlayıcısı üzerinden çalıştırıldığından girdi enjeksiyonuna açıktır.",
+    "remediation": "Shell çağırmadan execve/execvp gibi doğrudan süreç başlatma işlevlerini kullanın.",
+    "patterns": [
+      "\\b(system|popen)\\s*\\("
+    ],
+    "keywords": ["system(", "popen("]
+  },
+  {
+    "id": "C-SEC-02",
+    "languages": ["c", "cpp"],
+    "severity": "high",
+    "category": "security",
+    "cwe": "CWE-190",
+    "title": "Bellek Ayırmada Tamsayı Taşması Riski",
+    "description": "malloc(n * sizeof(...)) gibi çarpım işlemleri taşarak beklenenden küçük bir arabellek ayırabilir.",
+    "remediation": "calloc(n, sizeof(...)) kullanın veya çarpımdan önce n > SIZE_MAX / sizeof(...) kontrolü yapın.",
+    "patterns": [
+      "\\b(malloc|calloc)\\s*\\([^)]*\\*"
+    ],
+    "keywords": []
+  },
+  {
+    "id": "CPP-BP-01",
+    "languages": ["cpp"],
+    "severity": "medium",
+    "category": "best_practice",
+    "cwe": "CWE-401",
+    "title": "Ham new/delete Yerine Akıllı İşaretçi Kullanımı",
+    "description": "Modern C++'ta ham new/delete istisna (exception) durumlarında bellek sızıntısına ve sahiplik hatalarına açıktır.",
+    "remediation": "std::unique_ptr / std::make_unique veya std::vector gibi RAII tabanlı yapıları tercih edin.",
+    "patterns": [
+      "\\bnew\\s+[a-zA-Z_][\\w:]*(\\s*\\[|\\s*\\()"
+    ],
+    "keywords": ["new ", "delete "]
+  },
+  {
+    "id": "DF-SEC-01",
+    "languages": ["dockerfile"],
+    "severity": "high",
+    "category": "container_security",
+    "cwe": "CWE-250",
+    "title": "Container'ın Root Kullanıcısı ile Çalışması",
+    "description": "Ayrıcalıksız USER yönergesi olmadığında veya USER root bırakıldığında süreç container içinde tam yetkiyle çalışır.",
+    "remediation": "Düşük yetkili bir kullanıcı oluşturup CMD/ENTRYPOINT öncesinde USER yönergesiyle geçiş yapın.",
+    "patterns": [
+      "^\\s*USER\\s+root\\b"
+    ],
+    "keywords": [],
+    "absent_when_pattern": "^\\s*FROM\\s+",
+    "absent_pattern": "^\\s*USER\\s+(?!root\\b)\\S+",
+    "absent_label": "missing_non_root_user"
+  },
+  {
+    "id": "DF-SEC-02",
+    "languages": ["dockerfile"],
+    "severity": "medium",
+    "category": "container_security",
+    "cwe": "CWE-1104",
+    "title": "Sabitlenmemiş Base Image Etiketi (latest veya etiketsiz)",
+    "description": "FROM satırında etiket verilmemesi veya latest kullanılması derlemeleri tekrarlanamaz ve beklenmeyen güncellemelere açık hale getirir.",
+    "remediation": "Belirli sürüm etiketi (örn. python:3.12-slim) veya @sha256 digest sabitlemesi yapın.",
+    "patterns": [
+      "^\\s*FROM\\s+(?:--\\S+\\s+)*(?!scratch\\b)[^\\s:@]+(?::latest)?(?:\\s+AS\\s+\\S+)?\\s*$"
+    ],
+    "keywords": [":latest"]
+  },
+  {
+    "id": "DF-SEC-03",
+    "languages": ["dockerfile"],
+    "severity": "high",
+    "category": "container_security",
+    "cwe": "CWE-798",
+    "title": "ENV/ARG İçinde Sabit Gizli Bilgi",
+    "description": "Dockerfile katmanlarına yazılan parola, token veya API anahtarı imaj geçmişinden (docker history) kolayca okunur.",
+    "remediation": "Gizli değerleri çalışma zamanında ortam değişkeni, Docker Secrets veya --mount=type=secret ile verin.",
+    "patterns": [
+      "^\\s*(ENV|ARG)\\s+[A-Z0-9_]*(PASSWORD|PASSWD|SECRET|TOKEN|API_KEY|PRIVATE_KEY)[A-Z0-9_]*\\s*(=|\\s+)\\S+"
+    ],
+    "keywords": []
+  },
+  {
+    "id": "DF-SEC-04",
+    "languages": ["dockerfile"],
+    "severity": "medium",
+    "category": "container_security",
+    "cwe": "CWE-829",
+    "title": "Doğrulanmamış Uzak İndirme (ADD URL veya curl | sh)",
+    "description": "Uzak kaynaktan doğrulamasız dosya/betik çekip çalıştırmak tedarik zinciri saldırılarına açıktır.",
+    "remediation": "COPY tercih edin; uzak indirmede HTTPS ve SHA-256 checksum doğrulaması yapın.",
+    "patterns": [
+      "^\\s*ADD\\s+https?://",
+      "(curl|wget)[^|\\n]+\\|\\s*(sh|bash)\\b"
+    ],
+    "keywords": []
+  },
+  {
+    "id": "DF-SEC-05",
+    "languages": ["dockerfile"],
+    "severity": "high",
+    "category": "container_security",
+    "cwe": "CWE-732",
+    "title": "Aşırı Geniş Dosya Yetkisi (chmod 777) veya Tüm Bağlamı Kopyalama",
+    "description": "chmod 777 herkese yazma izni verir; COPY . . ise .dockerignore yoksa .env veya .git gibi hassas dosyaları imaja sızdırabilir.",
+    "remediation": "En az yetki ilkesiyle chmod izinlerini daraltın ve yalnızca gerekli dosyaları (veya sıkı .dockerignore ile) kopyalayın.",
+    "patterns": [
+      "chmod\\s+(-R\\s+)?777\\b",
+      "^\\s*COPY\\s+\\.\\s+\\."
+    ],
+    "keywords": ["chmod 777"]
+  },
+  {
+    "id": "DF-SEC-06",
+    "languages": ["dockerfile"],
+    "severity": "medium",
+    "category": "container_security",
+    "cwe": "CWE-284",
+    "title": "Hassas Yönetim veya Veritabanı Portunun Açılması",
+    "description": "SSH veya veritabanı portlarının doğrudan dışa açılması saldırı yüzeyini büyütür.",
+    "remediation": "Yalnızca gerekli uygulama portunu expose edin; yönetim/DB servislerini izole iç ağda tutun.",
+    "patterns": [
+      "^\\s*EXPOSE\\s+.*\\b(22|2375|3306|5432|6379|27017)\\b"
+    ],
+    "keywords": []
+  },
+  {
+    "id": "DF-PERF-01",
+    "languages": ["dockerfile"],
+    "severity": "low",
+    "category": "performance",
+    "cwe": "CWE-400",
+    "title": "Temizlenmemiş Paket Yöneticisi Önbelleği",
+    "description": "apt-get veya apk önbelleğinin aynı katmanda temizlenmemesi imaj boyutunu gereksiz büyütür.",
+    "remediation": "apt-get install ile aynı RUN katmanında `rm -rf /var/lib/apt/lists/*`, apk'da `--no-cache` kullanın.",
+    "patterns": [
+      "apk\\s+add\\s+(?!.*--no-cache)"
+    ],
+    "keywords": [],
+    "absent_when_pattern": "apt-get\\s+install\\b",
+    "absent_pattern": "/var/lib/apt/lists/\\*",
+    "absent_label": "missing_apt_cache_cleanup"
+  }
+]
