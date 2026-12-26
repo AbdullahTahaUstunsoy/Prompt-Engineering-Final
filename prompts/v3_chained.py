@@ -174,7 +174,9 @@ def build_step2_user_prompt(
         f"<security_rules>\n{rules_block}\n</security_rules>\n\n"
         f"<code_to_audit>\n{numbered_code}\n</code_to_audit>\n\n"
         f"<step1_draft_report>\n{step1_json}\n</step1_draft_report>\n\n"
-        "Taslak bulguları kaynak koda ve kurallara göre denetleyip 2. aşama (ÖZ-DOĞRULAMA) JSON çıktısını üret."
+        "Taslak bulguları kaynak koda ve kurallara göre denetleyip 2. aşama (ÖZ-DOĞRULAMA) JSON çıktısını üret. "
+        "ÖNEMLİ: Taslak raporun status değeri 'insufficient_context' ise ve girdi gerçekten kod değilse veya "
+        "eksik/yarım bırakılmışsa status değerini KESİNLİKLE 'clean' yapma; 'insufficient_context' olarak koru."
     )
 
 

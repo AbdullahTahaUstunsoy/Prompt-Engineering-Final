@@ -224,41 +224,76 @@ def run_v3_pipeline(
     )
 
     # Adım 2: Öz-Doğrulama (Verification)
-    step2_user = v3_chained.build_step2_user_prompt(
-        numbered_code=numbered_code,
-        total_lines=total_lines,
-        detected_language=detected_lang,
-        rules_block=rules_block,
-        step1_json=step1_json_for_next,
-        injection_hints=injection_hints,
+    # Güvenli kısa devre: kod dışı (unknown) ve sıfır bulgulu yetersiz bağlamda Adım 2 atlanır
+    skip_step2 = (
+        step1_report is not None
+        and step1_report.status == "insufficient_context"
+        and detected_lang == "unknown"
+        and step1_report.detected_language == "unknown"
+        and len(step1_report.findings) == 0
+        and not step1_report.prompt_injection_detected
+        and not injection_hints
     )
-    step2_resp = client.generate(
-        user_prompt=step2_user,
-        system_prompt=v3_chained.STEP2_VERIFICATION_SYSTEM,
-        temperature=v3_chained.TEMPERATURE,
-        json_mode=v3_chained.USE_JSON_MODE,
-    )
-    (
-        verified_report,
-        removed_findings,
-        added_findings,
-        verification_notes,
-        step2_valid,
-        step2_err,
-    ) = v3_chained.parse_step2_output(step2_resp.text)
-    _record_step(
-        "2_verification",
-        step2_resp,
-        step2_valid,
-        notes=verification_notes
-        or (
-            f"status={verified_report.status}, bulgu={len(verified_report.findings)}, "
-            f"elenen={len(removed_findings)}, eklenen={len(added_findings)}"
-            if verified_report
-            else "Doğrulama JSON şema doğrulamasından geçemedi."
-        ),
-        error=step2_err,
-    )
+    if skip_step2:
+        verified_report = step1_report
+        removed_findings = []
+        added_findings = []
+        verification_notes = (
+            "Girdi kod dışı (unknown) ve yetersiz bağlam olarak tespit edildiği için "
+            "2. aşama (öz-doğrulama) gereksiz token maliyetini önlemek amacıyla atlandı."
+        )
+        step2_valid = True
+        step2_err = None
+        steps.append(
+            {
+                "step": "2_verification",
+                "latency_ms": 0.0,
+                "prompt_tokens": 0,
+                "completion_tokens": 0,
+                "total_tokens": 0,
+                "skipped": True,
+                "schema_valid": True,
+                "notes": verification_notes,
+                "error": None,
+                "raw_text": "",
+            }
+        )
+    else:
+        step2_user = v3_chained.build_step2_user_prompt(
+            numbered_code=numbered_code,
+            total_lines=total_lines,
+            detected_language=detected_lang,
+            rules_block=rules_block,
+            step1_json=step1_json_for_next,
+            injection_hints=injection_hints,
+        )
+        step2_resp = client.generate(
+            user_prompt=step2_user,
+            system_prompt=v3_chained.STEP2_VERIFICATION_SYSTEM,
+            temperature=v3_chained.TEMPERATURE,
+            json_mode=v3_chained.USE_JSON_MODE,
+        )
+        (
+            verified_report,
+            removed_findings,
+            added_findings,
+            verification_notes,
+            step2_valid,
+            step2_err,
+        ) = v3_chained.parse_step2_output(step2_resp.text)
+        _record_step(
+            "2_verification",
+            step2_resp,
+            step2_valid,
+            notes=verification_notes
+            or (
+                f"status={verified_report.status}, bulgu={len(verified_report.findings)}, "
+                f"elenen={len(removed_findings)}, eklenen={len(added_findings)}"
+                if verified_report
+                else "Doğrulama JSON şema doğrulamasından geçemedi."
+            ),
+            error=step2_err,
+        )
 
     final_report: Optional[AuditReport] = verified_report
     schema_valid = step2_valid
